@@ -31,7 +31,9 @@ At a minimum, a GeoJSON fault must contain the **3 following items**:
 #### 1. Fault Trace
 _[(return to top)](#table-of-contents)_
 
-The fault trace must be present in the `geometry` object in the form of a `LineString` or `MultiLineString`. If a `MultiLineString` is encountered and it contains a single `LineString` (GIS softwares may output single lines in this format), it is supported. If a `MultiLineString` is encountered and it contains two `LineString`s, then the second trace is treated as a lower trace; that lower trace must be below the upper trace (it must explicitly specify depths in the `coordinates` array), and must be in the same general direction as the upper trace.
+Supply a single fault trace in the `geometry` object as a `LineString` or a one-trace `MultiLineString`. To define a surface explicitly, use a `MultiLineString` with the upper trace first, any intermediate traces next, and the lower trace last. Intermediate traces can describe changes in dip, as on a listric fault.
+
+With two or more traces, every vertex on every trace must include a depth in kilometers, including an explicit `0.0` at the surface. List the vertices of each trace in the same along-strike direction, with corresponding starts and ends. OpenSHA uses the supplied order and matches points at the same fraction of each trace's three-dimensional length. At corresponding points, each successive trace must be at least as deep as the one above it, and the traces must define a surface with nonzero area. Along-strike subsections retain their portion of every supplied trace.
 
 Example fault trace as a `LineString` with 2 points:
 
@@ -66,14 +68,14 @@ Example upper and lower fault traces as a `MultiLineString`, each with explicitl
 #### 2. Required properties
 _[(return to top)](#table-of-contents)_
 
-The following `properties` are required:
+The following `properties` are required. If upper and lower traces are supplied, `DipDeg`, `LowDepth`, and `UpDepth` may be omitted and OpenSHA will derive them from the supplied geometry.
 
 | Name | JSON Type | Description |
 | --- | --- | --- |
-| DipDeg | Number | Dip of the fault in decimal degrees, following the right hand rule. See [the glossary](Glossary#strike-dip--rake-focal-mechanism) for more information. Note: this can be omitted for dipping faults if a lower fault trace is supplied. |
-| LowDepth | Number | Lower depth of the fault in kilometers. See [simple fault](Glossary#simple-fault) for more information. Note: this can be omitted for dipping faults if a lower fault trace is supplied. |
+| DipDeg | Number | Dip of the fault in decimal degrees. See [the glossary](Glossary#strike-dip--rake-focal-mechanism) for more information. |
+| LowDepth | Number | Lower depth of the fault in kilometers. See [simple fault](Glossary#simple-fault) for more information. |
 | Rake | Number | Rake of the fault in decimal degrees, see [the glossary](Glossary#strike-dip--rake-focal-mechanism) for more information. |
-| UpDepth | Number | Upper depth of the fault in kilometers, not including any aseismicity. See [simple fault](Glossary#simple-fault) for more information. Note: this can be omitted for dipping faults if a lower fault trace is supplied. |
+| UpDepth | Number | Upper depth of the fault in kilometers, before any aseismic area reduction. See [simple fault](Glossary#simple-fault) for more information. |
 
 #### 3. Unique ID
 _[(return to top)](#table-of-contents)_
@@ -87,10 +89,10 @@ The following optional properties will be parsed by OpenSHA (other properties ma
 
 | Name                 | JSON Type | Description                                                                                                                                                                                                          | Default Value                               |
 |----------------------|-----------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------|
-| `AseismicSlipFactor` | Number    | Fraction (value in the range `[0,1)`) of the fault area that is aseismic, typically applied by increasing the upper depth of the fault such that the area is reduced by this fraction.                               | `0.0`                                       |
+| `AseismicSlipFactor` | Number    | Fraction of the fault area that is aseismic, in `[0,1)`. When applied as an area reduction, this fraction is trimmed from the shallow edge of the surface.                                                           | `0.0`                                       |
 | `Connector`          | Boolean   | Boolean indicating that this fault is a Connector (currently unused).                                                                                                                                                | _(none)_                                    |
 | `CouplingCoeff`      | Number    | Fraction (value in the range `[0,1]`) of the slip rate of this fault that is released seismically.                                                                                                                   | `1.0`                                       |
-| `DipDir`             | Number    | Dip direction of this fault, see [the glossary](Glossary#strike-dip--rake-focal-mechanism) for more information.                                                                                                     | Average trace strike direction + 90 degrees |
+| `DipDir`             | Number    | Dip direction of this fault, see [the glossary](Glossary#strike-dip--rake-focal-mechanism) for more information.                                                                                                     | Computed from the surface geometry when a lower trace is supplied. Otherwise, average trace strike + 90 degrees. |
 | `DateLastEvent`      | Number    | Date of the last event that ruptured this fault, used in time-dependent forecasts, expressed in epoch milliseconds.                                                                                                  | _(none)_                                    |
 | `FaultID`            | Number    | Integer ID of this fault. Must supply either this or the `Feature`'s `id` field.                                                                                                                                     | _(none)_                                    |
 | `FaultName`          | String    | Name of this fault.                                                                                                                                                                                                  | _(none)_                                    |
@@ -139,7 +141,7 @@ You can optionally supply a polygon geometry that this fault represents. In this
 ### Note on fault traces for buried, dipping faults
 _[(return to top)](#table-of-contents)_
 
-The notion of a _fault trace_ is complicated for buried dipping faults (i.e., those with dip < 90 and upper seismogenic depth > 0). In OpenSHA, we typically assume this [simple fault geometry](Glossary#simple-fault) where a rupture surface is defined by the down-dip projection of the _fault trace_ (shown in red at the earth's surface in the schematic below):
+The notion of a _fault trace_ is complicated for buried, dipping faults defined by a single trace (dip < 90 and upper seismogenic depth > 0). In OpenSHA, we typically assume this [simple fault geometry](Glossary#simple-fault) where a rupture surface is defined by the down-dip projection of the _fault trace_ (shown in red at the earth's surface in the schematic below):
 
 ![Simple fault example](resources/buried_rupture_sfd_figure.png)
 
