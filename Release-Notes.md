@@ -8,6 +8,18 @@ This section lists current changes that have been merged into the `master` branc
 
 ## Released Versions
 
+### Version 26.8.1
+
+[View release](https://github.com/opensha/opensha/releases#release-v26.8.1)
+
+* Hotfix release resolves a bug where applications using site data failed to launch when the USGS GitLab server was unavailable ([#280](https://github.com/opensha/opensha/issues/280)). See [#281](https://github.com/opensha/opensha/pull/281).
+  * USGS Conterminous U.S. (CONUS) site data is now downloaded the first time it is used, instead of when an application starts. Previously downloaded data continues to work during an outage.
+  * CONUS site data is now downloaded through the GitLab API, which isn't blocked by Cloudflare challenges. See [#278](https://github.com/opensha/opensha/pull/278).
+* When site data providers are unavailable (USGS GitLab or OpenSHA web services), applications now show a single dialog listing each unavailable provider, the cause, and the provider used instead. Choose **Disable and Continue** to proceed without them for the current session, or **Cancel** to change nothing. See [#281](https://github.com/opensha/opensha/pull/281).
+* Site data web service requests now time out instead of waiting indefinitely when a server stops responding.
+* For library users (`opensha.jar`, `opensha-all.jar` and Maven): site data lookups still fail when a provider is unavailable, as in 26.8.0, so calculations never silently run with missing site data. New `OrderedSiteDataProviderList` methods accept a map to skip and report unavailable providers instead.
+* Security and stability hardening of the OpenSHA web services for GMT map generation, disaggregation plots and site data: input validation and sanitization, deserialization guards and size limits, rendering limits and time deadlines, and retirement of legacy servlets.
+
 ### Version 26.8.0
 
 [View release](https://github.com/opensha/opensha/releases#release-v26.8.0)
